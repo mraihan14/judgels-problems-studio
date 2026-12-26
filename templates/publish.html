@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_tabs.html" import tabs with context %}{% block title %}Terbitkan{% endblock %}
+{% block content %}{{ tabs(p, st, 'import') }}
+{% if not conn.ok %}<div class="callout warn"><b>Belum terhubung ke Judgels.</b> <a href="{{ url_for('settings_page') }}">Atur koneksi &rarr;</a></div>{% endif %}
+{% if not st.generated %}<div class="callout warn"><b>Test case belum siap.</b> Selesaikan tab <a href="{{ url_for('generate_page',pid=p.id) }}">Generate</a> sampai semua kasus OK.</div>{% endif %}
+{% if p.judgels %}<div class="callout ok"><b>Sudah terbit</b> (JID <code>{{ p.judgels.jid }}</code>) · <a href="{{ p.judgels.link }}" target="_blank" rel="noopener">buka di Judgels</a><div class="hint">Menerbitkan lagi memperbarui soal yang sama (teks, test data, config, ulasan).</div></div>{% endif %}
+<div class="grid2" style="grid-template-columns:2fr 3fr;align-items:start"><div class="card"><h3>Terbitkan ke Judgels</h3>
+<p class="muted" style="margin-top:0">Menyalin teks soal, media, test data, konfigurasi grading, dan ulasan, lalu men-commit versinya agar grader memakainya.</p>
+<button class="btn primary" id="go" {{ '' if (st.generated and conn.ok) else 'disabled' }}>{{ 'Perbarui di Judgels' if p.judgels else 'Terbitkan sekarang' }}</button></div>
+<div class="card"><h3>Log</h3><div class="bar"><i id="bar"></i></div><div class="log" id="log" style="min-height:120px"></div></div></div>
+<script type="application/json" id="data">{{ data|tojson }}</script>{% endblock %}
+{% block scripts %}<script>
+var PID=JSON.parse(document.getElementById('data').textContent).pid,log=document.getElementById('log'),go=document.getElementById('go');
+go.onclick=async function(){go.disabled=true;log.innerHTML='';var d=await api('/api/publish/problem/'+PID,{});
+ if(!d.ok){log.innerHTML='<div class="error">'+esc((d.errors||[]).join('\n'))+'</div>';go.disabled=false;return}
+ poll(d.job,log,document.getElementById('bar'),function(j){if(j.state==='done'){setTimeout(function(){location.reload()},1200)}else go.disabled=false})};
+</script>{% endblock %}

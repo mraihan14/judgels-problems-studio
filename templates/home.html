@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}Beranda{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2>Selamat datang</h2><div class="sub">Susun course, materi, kuis, dan soal programming di satu tempat, lalu terbitkan ke Judgels (TLX).</div></div></div>
+{% if not conn.ok %}<div class="callout warn"><b>Belum terhubung ke Judgels.</b> Penyusunan konten tetap bisa dilakukan; koneksi hanya dibutuhkan saat menerbitkan dan di tab Monitor. <a href="{{ url_for('settings_page') }}">Atur koneksi &rarr;</a></div>{% endif %}
+<div class="grid4" style="margin-bottom:22px">
+<a class="stat" href="{{ url_for('courses_page') }}"><b>{{ counts.course }}</b><span>Course</span></a>
+<a class="stat" href="{{ url_for('lessons_page') }}"><b>{{ counts.lesson }}</b><span>Materi</span></a>
+<a class="stat" href="{{ url_for('quizzes_page') }}"><b>{{ counts.quiz }}</b><span>Kuis (bundle)</span></a>
+<a class="stat" href="{{ url_for('problems_page') }}"><b>{{ counts.problem }}</b><span>Soal programming</span></a></div>
+<div class="grid2">
+<div class="card"><h3>Mulai membuat</h3>
+<div class="itemcard"><span class="ico lesson">&#9776;</span><div class="grow"><div class="t">Course baru</div><div class="s">Susun chapter berisi materi, kuis, dan soal.</div></div><a class="btn primary small" href="{{ url_for('courses_page') }}?new=1">Buat</a></div>
+<div class="itemcard"><span class="ico lesson">&#9998;</span><div class="grow"><div class="t">Materi baru</div><div class="s">Teks kaya: gambar, tabel, video, audio, rumus.</div></div><a class="btn small" href="{{ url_for('lessons_page') }}?new=1">Buat</a></div>
+<div class="itemcard"><span class="ico quiz">?</span><div class="grow"><div class="t">Kuis baru</div><div class="s">Pilihan ganda, isian singkat, esai.</div></div><a class="btn small" href="{{ url_for('quizzes_page') }}?new=1">Buat</a></div>
+<div class="itemcard"><span class="ico problem">&lt;/&gt;</span><div class="grow"><div class="t">Soal programming baru</div><div class="s">Teks soal, format input, test case lewat GUI.</div></div><a class="btn small" href="{{ url_for('new_problem_page') }}">Buat</a></div></div>
+<div><div class="card"><h3>Terakhir diubah</h3>
+{% for d in recent %}<a class="itemcard" style="color:inherit" href="{{ url_for({'lesson':'lesson_editor','quiz':'quiz_editor','course':'course_editor'}[d.kind], did=d.id) }}"><span class="ico {{ 'lesson' if d.kind!='quiz' else 'quiz' }}">{{ {'course':'&#9776;','lesson':'&#9998;','quiz':'?'}[d.kind]|safe }}</span><div class="grow"><div class="t">{{ d.title }}</div><div class="s">{{ KIND_LABEL[d.kind] }} · {{ d.updated_at.replace('T',' ') }}</div></div></a>
+{% else %}<div class="muted">Belum ada konten.</div>{% endfor %}</div>
+<div class="card"><h3>Data contoh</h3><p class="muted" style="margin-top:0">Course lengkap "Dasar Pemrograman dengan C++" (materi, kuis bundle, soal programming dengan test case) untuk mencoba semua fitur. Dipisah dari data kerjamu dan bisa dihapus sekali klik.</p>
+<div class="toolbar"><button class="btn primary" id="exMake" {{ 'disabled' if example_exists else '' }}>Buat course contoh</button><button class="btn danger" id="exDel" {{ '' if example_exists else 'disabled' }}>Hapus data contoh</button></div><div id="exMsg" class="mt"></div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+document.getElementById('exMake').onclick=async function(){this.disabled=true;callout(exMsg,'warn','Membuat contoh dan men-generate test case...');
+ var d=await api('/api/examples/create',{});if(d.ok)location.href=d.url;else{callout(exMsg,'err','Gagal',d.errors);this.disabled=false}};
+document.getElementById('exDel').onclick=async function(){if(!confirm('Hapus semua data contoh (course, materi, kuis, soal bertanda [Contoh])? Data lain tidak terpengaruh.'))return;
+ var d=await api('/api/examples/delete',{});if(d.ok){toast('Terhapus: '+d.deleted+' item');setTimeout(function(){location.reload()},700)}};
+</script>{% endblock %}

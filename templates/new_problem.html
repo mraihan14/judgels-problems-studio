@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block title %}Soal baru{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('problems_page') }}">Soal</a> / Baru</div>
+<div class="page-head"><div><h2>Soal programming baru</h2><div class="sub">Judul dan batas bisa diubah lagi nanti.</div></div></div>
+<div class="card" style="max-width:760px"><div id="msg"></div>
+<div class="field"><label>Judul soal</label><input type="text" id="title" placeholder="mis. Menentukan Diskon">
+<div class="hint">Slug unik dibuat otomatis dari judul + waktu: <code id="slugprev">judul-soal-YYYYMMDDHHMMSS</code></div></div>
+<div class="field"><label>Teks soal</label>
+<label style="font-weight:400"><input type="radio" name="mode" value="editor" checked> Tulis di editor (disarankan: tabel, gambar, rumus, hint)</label>
+<label style="font-weight:400"><input type="radio" name="mode" value="pdf"> Unggah PDF</label></div>
+<div class="field" id="pdfbox" style="display:none"><label>File PDF</label><input type="file" id="pdf" accept="application/pdf,.pdf"></div>
+<div class="row"><div class="field"><label>Bahasa</label><select id="language">{% for k,v in LANGS.items() %}<option value="{{k}}">{{ v }}</option>{% endfor %}</select></div>
+<div class="field"><label>Time limit (ms)</label><input type="number" id="tl" value="2000"></div><div class="field"><label>Memory (MB)</label><input type="number" id="ml" value="256"></div></div>
+<div class="field"><label>Jenis penilaian</label>{% for k,v in ENGINES.items() %}<label style="font-weight:400"><input type="radio" name="engine" value="{{k}}" {{ 'checked' if k=='Batch' else '' }}> {{ v }}</label>{% endfor %}</div>
+<button class="btn primary" id="go">Buat soal &rarr;</button></div>
+{% endblock %}
+{% block scripts %}<script>
+var t=document.getElementById('title'),o=document.getElementById('slugprev');
+function two(n){return (n<10?'0':'')+n}
+function up(){var d=new Date(),ts=d.getFullYear()+''+two(d.getMonth()+1)+two(d.getDate())+two(d.getHours())+two(d.getMinutes())+two(d.getSeconds());
+ var s=t.value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50).replace(/-+$/,'')||'soal';o.textContent=s+'-'+ts}
+t.addEventListener('input',up);up();
+document.querySelectorAll('input[name=mode]').forEach(function(r){r.onchange=function(){pdfbox.style.display=this.value==='pdf'?'block':'none'}});
+document.getElementById('go').onclick=async function(){var fd=new FormData();fd.append('title',t.value);fd.append('language',language.value);fd.append('time_limit_ms',tl.value);fd.append('memory_limit_mb',ml.value);
+ fd.append('engine',document.querySelector('input[name=engine]:checked').value);
+ if(document.querySelector('input[name=mode]:checked').value==='pdf'){if(!pdf.files[0]){callout(msg,'err','Pilih file PDF dulu');return}fd.append('pdf',pdf.files[0])}
+ var r=await fetch('/api/projects',{method:'POST',body:fd});var d=await r.json();if(d.ok)location.href=d.url+'/statement';else callout(msg,'err','Gagal',d.errors)};
+</script>{% endblock %}

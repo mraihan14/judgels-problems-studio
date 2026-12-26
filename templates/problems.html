@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Soal programming{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2>Soal programming</h2><div class="sub">Teks soal, format input, test case lewat GUI, dan solusi acuan.</div></div><div class="toolbar"><a class="btn" href="{{ url_for('transfer_page') }}">Impor</a><a class="btn" href="{{ url_for('export_all', kind='problem') }}">Ekspor semua</a><a class="btn" href="{{ url_for('sync_page') }}">Tarik dari Judgels</a><a class="btn primary" href="{{ url_for('new_problem_page') }}">+ Soal baru</a></div></div>
+{% if not projects %}<div class="card empty"><h3>Belum ada soal</h3><p>Buat soal pertama, atau lihat contohnya lewat course contoh di Beranda.</p></div>
+{% else %}<div class="card" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th>Soal</th><th>Slug</th><th>Penilaian</th><th>Progres</th></tr></thead><tbody>
+{% for p in projects %}{% set s = st[p.id] %}<tr><td><a href="{{ url_for('overview',pid=p.id) }}"><b>{{ p.title }}</b></a>{% if p.example %} <span class="tag warn">contoh</span>{% endif %}<div class="sub">{{ p.created_at.replace('T',' ') }}</div></td>
+<td><code>{{ p.slug }}</code></td><td>{{ ENGINES[p.engine] }}</td>
+<td><span class="tag {{ 'ok' if s.pdf else 'off' }}">Teks soal</span><span class="tag {{ 'ok' if s.format else 'off' }}">Format</span><span class="tag {{ 'ok' if s.solution else 'off' }}">Solusi</span><span class="tag {{ 'ok' if s.generated else 'off' }}">Test case{% if s.generated %} ({{ s.n_cases }}){% endif %}</span><span class="tag {{ 'ok' if s.imported else 'off' }}">Terbit</span></td></tr>
+{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}

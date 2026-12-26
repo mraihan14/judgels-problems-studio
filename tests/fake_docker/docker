@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""docker palsu untuk menguji purge: meniru `docker exec ... mysql|mysqldump|sh` dengan state di FAKE_DOCKER_STATE."""
+import json, os, re, sys
+sp = os.environ["FAKE_DOCKER_STATE"]; st = json.load(open(sp))
+args = sys.argv[1:]; st["calls"].append(args)
+def done(rc=0, out=b"", err=""):
+    json.dump(st, open(sp, "w")); sys.stderr.write(err); sys.stdout.buffer.write(out); sys.exit(rc)
+if args[0] != "exec": done(0)
+i, env = 1, {}
+while args[i].startswith("-"):
+    if args[i] == "-e": env[args[i+1].split("=", 1)[0]] = args[i+1].split("=", 1)[1]; i += 2
+    else: i += 1
+cont, cmd = args[i], args[i+1:]
+if cont not in st["containers"]: done(1, err="Error: No such container: %s" % cont)
+if cmd[0] in ("mysql", "mysqldump"):
+    if env.get("MYSQL_PWD") != st["pw"]: done(1, err="ERROR 1045 (28000): Access denied for user 'root'")
+if cmd[0] == "mysql":
+    sql = sys.stdin.read(); st["sql"].append(sql)
+    if "information_schema" in sql: done(0, ("\n".join(st["tables"]) + "\n").encode())
+    if "COUNT(*)" in sql:
+        out = "".join("%s\t%d\n" % (m.group(1), st["tables"][m.group(1)]) for m in re.finditer(r"SELECT '(\w+)', COUNT", sql))
+        done(0, out.encode())
+    for m in re.finditer(r"DELETE FROM `(\w+)`", sql): st["tables"][m.group(1)] = 0
+    done(0)
+if cmd[0] == "mysqldump":
+    tabs = cmd[cmd.index(st["db"]) + 1:]
+    done(0, "".join("CREATE TABLE `%s` (id int);\nINSERT INTO `%s` VALUES (1);\n" % (t, t) for t in tabs).encode())
+if cmd[0] == "sh":
+    script = cmd[-1]
+    if "wc -l" in script:
+        d = re.search(r'/(problems|lessons)"', script).group(1); done(0, ("%d\n" % st["dirs"].get(d, 0)).encode())
+    if "tar -czf" in script: done(0, b"\x1f\x8b" + b"x" * 60)
+    if "rm -rf" in script:
+        for d in ("problems", "lessons"):
+            if '/%s"' % d in script: st["dirs"][d] = 0
+        done(0)
+done(1, err="fake docker: perintah tak dikenal %r" % cmd)

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}{{ doc.title }}{% endblock %}{% block pageclass %}wide{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('courses_page') }}">Course</a> / {{ doc.title }}</div>
+<div class="page-head"><div class="grow" style="min-width:300px"><input class="titleinput" id="title" value="{{ doc.title }}">
+<div class="sub">Slug di Judgels: <code>{{ doc.slug }}</code>{% if doc.example %} <span class="tag warn">contoh</span>{% endif %} <span class="tag {{ 'ok' if doc.remote else 'off' }}" id="stat">{{ 'Terbit' if doc.remote else 'Draf' }}</span>{% if doc.remote and doc.remote.link %} <a href="{{ doc.remote.link }}" target="_blank" rel="noopener">buka di Judgels</a>{% endif %}</div></div>
+<div class="toolbar"><span class="savestate" id="ss"></span><label style="margin:0;font-weight:400"><input type="checkbox" id="force"> terbitkan ulang semua isi</label><a class="btn" href="/export/course/{{ doc.id }}" title="Ekspor course beserta seluruh isinya">Ekspor</a><button class="btn" id="del">Hapus</button><button class="btn primary" id="pub">Terbitkan course</button></div></div>
+<div id="pubbox" style="display:none" class="card"><div class="bar"><i id="bar"></i></div><div class="log" id="log"></div></div>
+<div class="layout-side"><aside class="side"><h4>Struktur course</h4><div id="chaps"></div><div class="foot"><button class="btn small" id="addchap" style="width:100%">+ Chapter</button></div></aside>
+<section id="main"></section></div>
+<script type="application/json" id="data">{{ data|tojson }}</script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='vendor/tinymce/tinymce.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/course.js') }}"></script>{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block title %}Purge Judgels{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('settings_page') }}">Pengaturan</a> / Purge Judgels</div>
+<div class="page-head"><div><h2 style="color:var(--err)">Purge database Judgels</h2><div class="sub">Mengosongkan soal, materi, course, dan lainnya <b>langsung di Judgels</b>. Tidak bisa dibatalkan, kecuali dari cadangan otomatis.</div></div></div>
+<div class="callout err"><b>Baca dulu.</b> Judgels tidak punya tombol hapus untuk soal/materi/course, jadi JPS menghapusnya lewat <code>docker exec</code> ke container database dan server Judgels. Sebelum menghapus, JPS <b>membuat cadangan otomatis</b> (SQL + folder soal) di <code>workspace/purge-backups/</code>; bila cadangan gagal, tidak ada yang dihapus. Akun pengguna, pengaturan, dan kontes itu sendiri <b>tidak pernah disentuh</b>. Disarankan: tarik dulu hal penting lewat menu <a href="{{ url_for('sync_page') }}">Dari Judgels</a> / ekspor ke .jps.</div>
+<div class="grid2" style="grid-template-columns:3fr 2fr;align-items:start">
+<div>
+<div class="card"><h3>1. Koneksi Docker</h3><div class="hint" style="margin-bottom:10px">Default sesuai <code>judgels-compose</code>. JPS harus berjalan di komputer yang sama dengan Docker-nya.</div>
+<div class="row"><div class="field"><label>Container database</label><input type="text" id="dbc" value="judgels-db"></div><div class="field"><label>Nama database</label><input type="text" id="dbn" value="judgels"></div></div>
+<div class="row"><div class="field"><label>Password root database</label><input type="password" id="dbp" autocomplete="off" placeholder="DB_ROOT_PASSWORD di .env judgels-compose"></div><div class="field"><label>Container server</label><input type="text" id="svc" value="judgels-server"></div></div>
+<div class="field"><label>Folder data di container server</label><input type="text" id="dd" value="/judgels/server/var/data"></div></div>
+<div class="card"><h3>2. Yang dikosongkan</h3>
+{% for k,s in scopes.items() %}<label style="font-weight:400;display:flex;gap:10px;margin-bottom:12px"><input type="checkbox" class="scope" value="{{ k }}" {{ 'checked' if k in ('katalog','training','kontes') else '' }} style="margin-top:4px"><span><b>{{ s.label }}</b><br><span class="hint">{{ s.desc }}</span></span></label>{% endfor %}
+<button class="btn" id="prev">Periksa &amp; hitung isinya</button><div id="msg" class="mt"></div></div></div>
+<div>
+<div class="card" id="step3" style="display:none;border-color:var(--err)"><h3 style="color:var(--err)">3. Konfirmasi</h3>
+<div id="counts"></div>
+<div class="field mt"><label>Kode purge</label><input type="text" id="code" autocomplete="off" placeholder="ketik kode rahasia"></div>
+<div class="field"><label>Ketik 10 kata ini persis, dipisah spasi:</label><pre id="words" style="font-size:15px;max-height:none;white-space:normal;user-select:none"></pre><textarea id="typed" style="min-height:60px" autocomplete="off" spellcheck="false"></textarea><div class="hint">Berlaku 10 menit, sekali pakai.</div></div>
+<label style="font-weight:400"><input type="checkbox" id="ok"> Saya mengerti semua ini akan dihapus dari Judgels dan tidak bisa dibatalkan kecuali dari cadangan.</label>
+<div class="mt"><button class="btn danger big-btn" id="run" disabled>PURGE SEKARANG</button></div>
+<div class="bar mt"><i id="bar"></i></div><div class="log" id="log" style="display:none"></div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+var token=null,msg=document.getElementById('msg');
+function cfg(){var sc=[];document.querySelectorAll('.scope:checked').forEach(function(c){sc.push(c.value)});
+  return {db_container:dbc.value,db_name:dbn.value,db_password:dbp.value,server_container:svc.value,data_dir:dd.value,scopes:sc}}
+prev.onclick=async function(){prev.disabled=true;callout(msg,'warn','Memeriksa...');var d=await api('/api/purge/preview',cfg());prev.disabled=false;
+  if(!d.ok){callout(msg,'err','Tidak bisa memeriksa',d.errors);step3.style.display='none';return}
+  callout(msg,'ok','Terhubung. Rincian ada di kolom kanan.');token=d.token;step3.style.display='block';
+  var h='<div class="callout warn"><b>'+d.total_rows+' baris</b> di '+Object.keys(d.counts).length+' tabel akan dihapus'+(Object.keys(d.dirs).length?' dan folder '+Object.keys(d.dirs).map(function(k){return k+' ('+d.dirs[k]+' entri)'}).join(', ')+' dikosongkan':'')+'.</div><table class="tbl"><tbody>'
+   +Object.keys(d.counts).filter(function(k){return d.counts[k]>0}).map(function(k){return '<tr><td><code>'+esc(k)+'</code></td><td style="text-align:right"><b>'+d.counts[k]+'</b></td></tr>'}).join('')+'</tbody></table>';
+  if(d.total_rows===0)h+='<div class="hint">Semua tabel terpilih sudah kosong.</div>';
+  counts.innerHTML=h;words.textContent=d.words.join(' ');typed.value='';code.value='';ok.checked=false;chk()};
+function chk(){run.disabled=!(token&&code.value.trim()&&typed.value.trim().split(/\s+/).length===10&&ok.checked)}
+[code,typed].forEach(function(e){e.addEventListener('input',chk)});ok.onchange=chk;
+run.onclick=async function(){if(!confirm('Terakhir: yakin kosongkan Judgels sekarang?'))return;run.disabled=true;log.style.display='block';log.innerHTML='';
+  var d=await api('/api/purge/run',{token:token,code:code.value,words:typed.value});
+  if(!d.ok){log.innerHTML='<div class="error">'+esc((d.errors||[]).join('\n'))+'</div>';return}
+  poll(d.job,log,bar,function(j){token=null;toast(j.state==='done'?'Purge selesai':'Purge gagal',j.state!=='done')})};
+</script>{% endblock %}

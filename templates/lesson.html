@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}{{ doc.title }}{% endblock %}{% block pageclass %}wide{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('lessons_page') }}">Materi</a> / {{ doc.title }}</div>
+<div class="page-head"><div class="grow" style="min-width:300px"><input class="titleinput" id="title" value="{{ doc.title }}"><div class="sub"><code>{{ doc.slug }}</code>{% if doc.example %} <span class="tag warn">contoh</span>{% endif %} <span class="tag {{ 'ok' if doc.remote else 'off' }}" id="stat">{{ 'Terbit' if doc.remote else 'Draf' }}</span></div></div>
+<div class="toolbar"><span class="savestate" id="ss"></span><button class="btn" id="pv">Pratinjau</button><a class="btn" href="/export/lesson/{{ doc.id }}" title="Ekspor sebagai berkas .jps">Ekspor</a><button class="btn" id="del">Hapus</button><button class="btn primary" id="pub">Terbitkan</button></div></div>
+<div id="pubbox" style="display:none" class="card"><div class="bar"><i id="bar"></i></div><div class="log" id="log"></div></div>
+<textarea id="ed">{{ doc.data.html }}</textarea>
+<script type="application/json" id="data">{{ data|tojson }}</script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='vendor/tinymce/tinymce.min.js') }}"></script>
+<script>
+var doc=JSON.parse(document.getElementById('data').textContent).doc,ed=null;
+var saver=makeSaver(document.getElementById('ss'),function(){return api('/api/docs/'+doc.id,{title:title.value,data:{html:ed?ed.getContent():doc.data.html}},'PUT')});
+title.addEventListener('input',function(){saver()});
+mountEditor('#ed',{owner:doc.id,height:640,onChange:function(){saver()},onReady:function(e){ed=e}});
+pv.onclick=function(){previewJudgels(title.value,ed.getContent())};
+del.onclick=async function(){if(!confirm('Hapus materi ini? Entri di course yang memakainya akan ditandai hilang.'))return;await api('/api/docs/'+doc.id,undefined,'DELETE');location.href='/lessons'};
+pub.onclick=async function(){await saver.now();pubbox.style.display='block';publishDoc('lesson',doc.id,pub,log,bar,false,function(j){if(j.state==='done'){stat.className='tag ok';stat.textContent='Terbit'}})};
+</script>{% endblock %}

@@ -1,0 +1,222 @@
+{% extends "base.html" %}{% from "_tabs.html" import tabs with context %}{% block title %}Format input{% endblock %}
+{% block content %}{{ tabs(p, st, 'format') }}
+<div class="card tight"><div class="toolbar"><div class="chips" id="modes"><button class="chip on" data-m="type">Ketik cepat</button><button class="chip" data-m="blocks">Editor blok</button><button class="chip" data-m="help">Panduan format</button></div>
+<span class="grow"></span><button class="btn primary" id="save">Simpan format</button></div><div id="msg" class="mt"></div></div>
+
+<div id="m-type">
+<div class="grid2" style="grid-template-columns:3fr 2fr;align-items:start">
+<div class="card"><h3>1. Ketik format masukan seperti di soal</h3>
+<textarea id="ntext" spellcheck="false" style="min-height:190px" placeholder="[T]&#10;N A B C&#10;a1 a2 ... aN&#10;b1 b2 ... bN"></textarea>
+<div class="toolbar mt"><button class="btn primary" id="analyze">Analisis format</button><span class="muted" style="font-size:12.5px">Contoh:</span>
+<button class="btn small" data-ex="0">[T] + array</button><button class="btn small" data-ex="1">baris terpisah</button><button class="btn small" data-ex="2">grid</button><button class="btn small" data-ex="3">array per baris</button><button class="btn small" data-ex="4">string</button></div>
+<div id="nres" class="mt"></div></div>
+<div class="card"><h3>Pratinjau input</h3><div class="toolbar" style="margin-bottom:8px"><button class="btn small" data-pm="min">Min</button><button class="btn small" data-pm="random">Acak</button><button class="btn small" data-pm="max">Max</button></div>
+<pre id="prev" style="min-height:140px">(simpan format, lalu klik Min / Acak / Max)</pre>
+<div class="hint mt">Format di PDF-mu:</div><pre id="fmtdoc" style="max-height:170px"></pre></div></div>
+<div class="card" id="ctable-card"><h3>2. Isi batasan tiap variabel</h3><div class="hint" style="margin-bottom:10px">Setelah Analisis, JPS meminta batasan untuk setiap variabel yang dikenali. Variabel besar = skalar; array dipilih modenya (acak, terurut, permutasi, atau generator kodemu sendiri).</div><div id="ctable"></div></div>
+</div>
+
+<div id="m-blocks" style="display:none">
+<div class="card">
+<div class="toolbar" style="margin-bottom:12px"><h3 style="margin:0">Blok input (urut dari atas ke bawah)</h3><span class="grow"></span>
+<select id="preset" style="width:auto"><option value="">Contoh cepat...</option><option value="a">N + array A</option><option value="b">Dua angka A B</option><option value="c">N, M + matriks</option><option value="d">N + string S</option></select></div>
+<div class="block" id="multibox"><label style="font-weight:600;margin:0"><input type="checkbox" id="multi_on"> Banyak test case dalam satu berkas <code>[T]</code></label>
+<div class="row mt" id="multirow" style="display:none"><label>Nama<input type="text" id="multi_name" value="T"></label><label>Min<input type="text" id="multi_min" value="1"></label><label>Max<input type="text" id="multi_max" value="10"></label></div>
+<div class="hint mt">Baris pertama input berisi T, lalu seluruh blok di bawah diulang T kali (nilai tiap kasus diacak sendiri).</div></div>
+<div id="blocks"></div>
+<div class="row mt"><div class="fix"><select id="addtype" style="width:auto"><option value="line">Baris skalar (A B ...)</option><option value="array_line">Array dalam satu baris</option><option value="array_lines">Array, satu elemen per baris</option><option value="matrix">Matriks R x C</option><option value="string_line">String</option></select></div>
+<div class="fix"><button class="btn" id="add">+ Tambah blok</button></div></div></div></div>
+
+<div id="m-help" style="display:none">
+<div class="card"><h3>Aturan menulis format</h3>
+<table class="tbl"><thead><tr><th style="width:30%">Tulis</th><th>Artinya</th></tr></thead><tbody>
+<tr><td><code>[T]</code> di baris pertama</td><td><b>Banyak test case dalam satu berkas.</b> Input diawali bilangan T, lalu format di bawahnya diulang T kali. Hanya tulis ini jika soalmu memang begitu; tanpa <code>[T]</code> berarti satu kasus per berkas.</td></tr>
+<tr><td><code>N A B C</code></td><td><b>Huruf BESAR = variabel (skalar)</b>, bukan array. Beberapa variabel dalam satu baris dipisah spasi. Boleh nama panjang: <code>MAXV</code>.</td></tr>
+<tr><td><code>a1 a2 ... aN</code><br>atau cukup <code>aN</code></td><td><b>Huruf kecil + ukuran = array</b> bernama <code>a</code> dengan <code>N</code> elemen dalam satu baris. Ukuran harus variabel huruf besar yang <u>sudah ditulis di atas</u>.</td></tr>
+<tr><td><code>a1</code><br><code>...</code><br><code>aN</code> (tiga baris)</td><td>Array <code>a</code> dengan <b>satu elemen per baris</b>.</td></tr>
+<tr><td><code>aNM</code></td><td><b>Grid / matriks</b> <code>a</code> dengan <code>N</code> baris dan <code>M</code> kolom (baris dulu, lalu kolom).</td></tr>
+<tr><td><code>"sN"</code> (pakai tanda kutip)</td><td><b>String</b> <code>s</code> sepanjang <code>N</code> karakter.</td></tr></tbody></table>
+<div class="callout mt"><b>Satu baris = satu baris di berkas input.</b> Variabel yang ditulis di baris terpisah (<code>N</code> lalu <code>A B C</code>) akan dicetak di baris terpisah juga. Nama harus unik; <code>A</code> (variabel) dan <code>a</code> (array) dianggap berbeda.</div></div>
+
+<div class="grid2" style="align-items:start"><div class="card"><h3>Contoh 1: banyak kasus</h3><pre style="max-height:none">[T]
+N A B C
+a1 a2 ... aN
+b1 b2 ... bN</pre><p class="muted">JPS mengenali: jumlah kasus <b>T</b>; variabel <b>N A B C</b>; array <b>a</b> dan <b>b</b> berukuran N. Batasan yang diminta: <code>T N A B C a b</code>. Contoh berkas:</p><pre style="max-height:none">2
+3 5 6 7
+1 2 3
+9 8 7
+2 1 1 1
+4 4
+5 5</pre></div>
+<div class="card"><h3>Contoh 2: variabel di baris terpisah</h3><pre style="max-height:none">[T]
+N
+A
+B
+C
+a1 a2 ... aN
+b1 b2 ... bN</pre><p class="muted">Sama persis, tetapi N, A, B, C masing-masing dicetak di barisnya sendiri.</p>
+<h3 style="margin-top:18px">Contoh 3: grid</h3><pre style="max-height:none">N M
+aNM</pre><p class="muted">Grid <code>a</code> berukuran N&times;M. Tanpa <code>[T]</code>: satu kasus per berkas.</p></div></div>
+
+<div class="card"><h3>Mode array</h3>
+<table class="tbl"><thead><tr><th style="width:22%">Mode</th><th>Hasil</th></tr></thead><tbody>
+<tr><td><b>Acak</b></td><td>Tiap elemen acak dalam rentang min..max. Centang <i>semua berbeda</i> bila tidak boleh ada nilai kembar.</td></tr>
+<tr><td><b>Terurut naik</b></td><td>Acak lalu diurutkan dari kecil ke besar. (Dengan <i>semua berbeda</i> = naik tegas.)</td></tr>
+<tr><td><b>Terurut turun</b></td><td>Acak lalu diurutkan dari besar ke kecil.</td></tr>
+<tr><td><b>Permutasi</b></td><td>Angka 1..n tepat sekali, urutan diacak. Kasus MIN = 1,2,...,n dan kasus MAX = n,...,2,1.</td></tr>
+<tr><td><b>Generator kustom</b></td><td>Kamu menulis sendiri kode Python untuk membuat array (lihat di bawah).</td></tr></tbody></table></div>
+
+<div class="grid2" style="align-items:start"><div class="card"><h3>Generator kustom (Python)</h3>
+<p class="muted" style="margin-top:0">Tulis fungsi bernama <code>gen</code>. JPS memanggilnya sekali per array per kasus dan memeriksa hasilnya: harus <b>list n bilangan bulat</b> dalam rentang min..max.</p>
+<pre style="max-height:none">def gen(rng, n, lo, hi, vars):
+    # rng  : random.Random (hasil selalu sama untuk seed yang sama)
+    # n    : jumlah elemen (nilai ukuran, mis. N)
+    # lo,hi: batas yang kamu isi (sudah memperhitungkan subtask)
+    # vars : variabel yang SUDAH dibuat, mis. vars["N"], vars["A"]
+    #        vars["_mode"] = "min" | "max" | "random"
+    return [rng.randint(lo, hi) for _ in range(n)]</pre>
+<div class="hint mt">Kode dijalankan di komputermu sendiri (seperti solusi). Tombol <b>Uji generator</b> menjalankannya dulu di proses terpisah agar loop tak berhingga ketahuan.</div></div>
+<div class="card"><h3>Contoh generator</h3>
+<pre style="max-height:none"># semua elemen ganjil
+def gen(rng, n, lo, hi, vars):
+    return [rng.randrange(lo | 1, hi + 1, 2) for _ in range(n)]
+
+# banyak nilai kembar: hanya 3 nilai berbeda
+def gen(rng, n, lo, hi, vars):
+    pilihan = [rng.randint(lo, hi) for _ in range(3)]
+    return [rng.choice(pilihan) for _ in range(n)]
+
+# zig-zag kecil-besar-kecil-besar
+def gen(rng, n, lo, hi, vars):
+    return [lo if i % 2 == 0 else hi for i in range(n)]</pre></div></div>
+
+<div class="card"><h3>Hal yang perlu diperhatikan</h3><ul style="margin:0 0 0 18px;line-height:1.8">
+<li>Dengan <code>[T]</code>, <b>sample dan kasus manual</b> juga harus berawalan baris jumlah kasus, mis. <code>2</code> lalu kedua kasus.</li>
+<li>Test case yang sangat besar ditolak (batas 3 juta angka per berkas, dihitung dari seluruh kasus di dalamnya).</li>
+<li>Batasan yang menghubungkan beberapa kasus (mis. "jumlah seluruh N &le; 10<sup>5</sup>") belum didukung; tiap kasus dibatasi sendiri-sendiri.</li>
+<li>Di tab <b>Kasus &amp; subtask</b>, batas T juga bisa dibatasi per subtask. Kasus MIN/MAX memakai T min/max.</li>
+<li>Ekspor spec tcframe belum mendukung <code>[T]</code> dan generator kustom.</li></ul></div>
+</div>
+<script type="application/json" id="data">{{ data|tojson }}</script>
+{% endblock %}
+{% block scripts %}{% raw %}<script>
+var D=JSON.parse(document.getElementById('data').textContent),PID=D.pid,GENS=D.gens;
+var S={blocks:JSON.parse(JSON.stringify(D.format.blocks)),multi:D.format.multi?JSON.parse(JSON.stringify(D.format.multi)):null};
+var msg=document.getElementById('msg');
+function sv(x){return x==null?'':String(x)}
+var EX=["[T]\nN A B C\na1 a2 ... aN\nb1 b2 ... bN","[T]\nN\nA\nB\nC\na1 a2 ... aN\nb1 b2 ... bN","N M\naNM","N\na1\n...\naN",'N\n"sN"'];
+var CUSTOM_TPL="def gen(rng, n, lo, hi, vars):\n    # kembalikan list berisi n bilangan bulat antara lo dan hi\n    return [rng.randint(lo, hi) for _ in range(n)]\n";
+document.getElementById('modes').addEventListener('click',function(e){var b=e.target.closest('[data-m]');if(!b)return;
+  document.querySelectorAll('#modes .chip').forEach(function(c){c.classList.toggle('on',c===b)});
+  ['type','blocks','help'].forEach(function(m){document.getElementById('m-'+m).style.display=m===b.dataset.m?'block':'none'});
+  if(b.dataset.m==='blocks')renderBlocks();if(b.dataset.m==='type')renderTable()});
+function genSel(i,v){return '<select data-i="'+i+'" data-f="gen">'+Object.keys(GENS).map(function(k){return '<option value="'+k+'" '+(v===k?'selected':'')+'>'+esc(GENS[k])+'</option>'}).join('')+'</select>'}
+function rowHtml(kind,name,sub,inner){return '<tr><td style="white-space:nowrap"><code>'+esc(name)+'</code></td><td class="muted">'+kind+(sub?'<div class="hint">'+sub+'</div>':'')+'</td><td>'+inner+'</td></tr>'}
+function mm(i,j,b){var p=(j!=null)?'data-j="'+j+'" ':'';return '<div class="row" style="gap:6px"><label style="margin:0">min<input type="text" data-i="'+i+'" '+p+'data-f="min" value="'+esc(sv(b.min))+'"></label><label style="margin:0">max<input type="text" data-i="'+i+'" '+p+'data-f="max" value="'+esc(sv(b.max))+'"></label></div>'}
+function renderTable(){
+  var el=document.getElementById('ctable'),h='';
+  if(!S.blocks.length&&!S.multi){el.innerHTML='<div class="muted">Belum ada format. Ketik di kotak kiri lalu klik <b>Analisis format</b>.</div>';return}
+  h='<table class="tbl"><thead><tr><th>Variabel</th><th>Jenis</th><th>Batasan</th></tr></thead><tbody>';
+  if(S.multi)h+=rowHtml('jumlah test case','['+S.multi.name+']','satu berkas berisi '+S.multi.name+' kasus','<div class="row" style="gap:6px"><label style="margin:0">min<input type="text" data-multi="min" value="'+esc(sv(S.multi.min))+'"></label><label style="margin:0">max<input type="text" data-multi="max" value="'+esc(sv(S.multi.max))+'"></label></div>');
+  S.blocks.forEach(function(b,i){
+    if(b.type==='line')b.vars.forEach(function(v,j){h+=rowHtml('variabel (skalar)',v.name,'',mm(i,j,v))});
+    else if(b.type==='array_line'||b.type==='array_lines'){
+      var g=b.gen||(b.sorted?'asc':'random');
+      var inner='<div class="row" style="gap:6px">'+(g==='perm'?'<div class="hint" style="align-self:center">berisi 1..'+esc(b.size)+' (tanpa batas)</div>':'<label style="margin:0">elemen min<input type="text" data-i="'+i+'" data-f="min" value="'+esc(sv(b.min))+'"></label><label style="margin:0">elemen max<input type="text" data-i="'+i+'" data-f="max" value="'+esc(sv(b.max))+'"></label>')
+        +'<label style="margin:0">mode '+genSel(i,g)+'</label></div>'
+        +(g==='perm'?'':'<label style="font-weight:400;margin-top:6px"><input type="checkbox" data-i="'+i+'" data-f="distinct" '+(b.distinct?'checked':'')+'> semua berbeda</label>')
+        +(g==='custom'?'<div class="mt"><textarea data-i="'+i+'" data-f="code" style="min-height:150px" spellcheck="false">'+esc(b.code||CUSTOM_TPL)+'</textarea><div class="toolbar mt"><button class="btn small" data-test="'+i+'">Uji generator</button><span class="hint" id="gt'+i+'"></span></div></div>':'');
+      h+=rowHtml('array ('+esc(b.size)+' elemen'+(b.type==='array_lines'?', 1 per baris':'')+')',b.name,'',inner)}
+    else if(b.type==='matrix')h+=rowHtml('grid '+esc(b.rows)+' x '+esc(b.cols),b.name,'',mm(i,null,b));
+    else if(b.type==='string_line')h+=rowHtml('string ('+esc(b.size)+' karakter)',b.name,'','<select data-i="'+i+'" data-f="charset">'+[['lower','huruf kecil a-z'],['upper','huruf besar A-Z'],['digits','digit 0-9'],['alnum','huruf+digit']].map(function(o){return '<option value="'+o[0]+'" '+(b.charset===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>')});
+  el.innerHTML=h+'</tbody></table>';doc()}
+document.getElementById('ctable').addEventListener('input',function(e){var t=e.target;
+  if(t.dataset.multi){S.multi[t.dataset.multi]=t.value;doc();return}
+  var i=t.dataset.i;if(i===undefined)return;var f=t.dataset.f,b=S.blocks[+i];var v=t.type==='checkbox'?t.checked:t.value;
+  if(t.dataset.j!==undefined)b.vars[+t.dataset.j][f]=v;else b[f]=v;
+  if(f==='gen'){if(v==='custom'&&!b.code)b.code=CUSTOM_TPL;b.sorted=v==='asc';renderTable();return}doc()});
+document.getElementById('ctable').addEventListener('click',async function(e){var t=e.target.closest('[data-test]');if(!t)return;var i=t.dataset.test,out=document.getElementById('gt'+i);
+  out.textContent='menguji...';var d=await api('/api/generator/test',{code:S.blocks[+i].code});
+  out.style.color=d.ok?'var(--ok)':'var(--err)';out.textContent=d.ok?'OK. Contoh keluaran (n=8, 1..100): '+d.sample.join(' '):(d.errors||['gagal'])[0]});
+var nt=document.getElementById('ntext');nt.value=D.notation||'';
+document.querySelectorAll('[data-ex]').forEach(function(b){b.onclick=function(){nt.value=EX[+b.dataset.ex]}});
+document.getElementById('analyze').onclick=async function(){
+  var d=await api('/api/p/'+PID+'/format/parse',{text:nt.value});var r=document.getElementById('nres');
+  if(!d.ok){r.innerHTML='<div class="callout err"><b>Format belum bisa dikenali</b><ul>'+d.errors.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';return}
+  var old={};S.blocks.forEach(function(b){if(b.type==='line')b.vars.forEach(function(v){old[v.name]=v});else old[b.name]=b});
+  var oldMulti=S.multi;
+  d.draft.blocks.forEach(function(b){if(b.type==='line')b.vars.forEach(function(v){var o=old[v.name];if(o&&o.min!=null){v.min=o.min;v.max=o.max}});
+    else{var o=old[b.name];if(o&&o.min!=null){b.min=o.min;b.max=o.max;if(o.gen){b.gen=o.gen;b.code=o.code;b.sorted=o.sorted;b.distinct=o.distinct}}}});
+  if(d.draft.multi&&oldMulti){d.draft.multi.min=oldMulti.min;d.draft.multi.max=oldMulti.max}
+  S={blocks:d.draft.blocks,multi:d.draft.multi};
+  r.innerHTML='<div class="callout ok"><b>Dikenali:</b><ul>'+d.notes.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul><div class="hint">Sekarang isi batasan di tabel di bawah, lalu <b>Simpan format</b>.</div></div>';
+  renderTable();document.getElementById('ctable-card').scrollIntoView({behavior:'smooth'})};
+var T={line:'Baris skalar',array_line:'Array (satu baris)',array_lines:'Array (satu elemen/baris)',matrix:'Matriks',string_line:'String'};
+function scalarNames(upto){var n=[];for(var i=0;i<upto;i++)if(S.blocks[i].type==='line')S.blocks[i].vars.forEach(function(v){n.push(v.name)});return n}
+function mk(type){
+ if(type==='line')return {type:type,vars:[{name:'N',min:'1',max:'100'}]};
+ if(type==='array_line'||type==='array_lines')return {type:type,name:'a',size:'N',min:'1',max:'1000000',gen:'random',code:'',sorted:false,distinct:false};
+ if(type==='matrix')return {type:type,name:'g',rows:'N',cols:'M',min:'0',max:'9'};
+ return {type:'string_line',name:'s',size:'N',charset:'lower',custom:''}}
+function sizeInput(i,f,val,label){var dl='dl'+i+f;return '<label>'+label+'<input type="text" list="'+dl+'" data-i="'+i+'" data-f="'+f+'" value="'+esc(val)+'" placeholder="N atau angka"><datalist id="'+dl+'">'+scalarNames(i).map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist></label>'}
+function bhtml(b,i){
+ var h='<div class="block"><div class="block-h"><span class="tag">'+(i+1)+'</span><span class="grow">'+T[b.type]+'</span>'
+  +'<button class="btn small" data-act="up" data-i="'+i+'">&uarr;</button><button class="btn small" data-act="down" data-i="'+i+'">&darr;</button><button class="btn small danger" data-act="del" data-i="'+i+'">&times;</button></div>';
+ if(b.type==='line'){
+  b.vars.forEach(function(v,j){h+='<div class="row" style="margin-bottom:6px"><label>Nama<input type="text" data-i="'+i+'" data-j="'+j+'" data-f="name" value="'+esc(v.name)+'"></label>'
+   +'<label>Min<input type="text" data-i="'+i+'" data-j="'+j+'" data-f="min" value="'+esc(sv(v.min))+'"></label><label>Max<input type="text" data-i="'+i+'" data-j="'+j+'" data-f="max" value="'+esc(sv(v.max))+'"></label>'
+   +'<div class="fix"><button class="btn small" data-act="delvar" data-i="'+i+'" data-j="'+j+'">&times;</button></div></div>'});
+  h+='<button class="btn small" data-act="addvar" data-i="'+i+'">+ variabel di baris ini</button>'
+ }else if(b.type==='array_line'||b.type==='array_lines'){
+  var g=b.gen||(b.sorted?'asc':'random');
+  h+='<div class="row"><label>Nama<input type="text" data-i="'+i+'" data-f="name" value="'+esc(b.name)+'"></label>'+sizeInput(i,'size',b.size,'Jumlah elemen')
+   +'<label>Min<input type="text" data-i="'+i+'" data-f="min" value="'+esc(sv(b.min))+'"></label><label>Max<input type="text" data-i="'+i+'" data-f="max" value="'+esc(sv(b.max))+'"></label><label>Mode'+genSel(i,g)+'</label></div>'
+   +'<label style="font-weight:400;margin-top:8px"><input type="checkbox" data-i="'+i+'" data-f="distinct" '+(b.distinct?'checked':'')+'> semua berbeda</label>'
+   +(g==='custom'?'<div class="mt"><textarea data-i="'+i+'" data-f="code" style="min-height:140px" spellcheck="false">'+esc(b.code||CUSTOM_TPL)+'</textarea></div>':'')
+ }else if(b.type==='matrix'){
+  h+='<div class="row"><label>Nama<input type="text" data-i="'+i+'" data-f="name" value="'+esc(b.name)+'"></label>'+sizeInput(i,'rows',b.rows,'Baris (R)')+sizeInput(i,'cols',b.cols,'Kolom (C)')
+   +'<label>Min<input type="text" data-i="'+i+'" data-f="min" value="'+esc(sv(b.min))+'"></label><label>Max<input type="text" data-i="'+i+'" data-f="max" value="'+esc(sv(b.max))+'"></label></div>'
+ }else{
+  h+='<div class="row"><label>Nama<input type="text" data-i="'+i+'" data-f="name" value="'+esc(b.name)+'"></label>'+sizeInput(i,'size',b.size,'Panjang string')
+   +'<label>Karakter<select data-i="'+i+'" data-f="charset">'+[['lower','huruf kecil a-z'],['upper','huruf besar A-Z'],['digits','digit 0-9'],['alnum','huruf+digit'],['custom','kustom...']].map(function(o){return '<option value="'+o[0]+'" '+(b.charset===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'
+   +(b.charset==='custom'?'<label>Daftar karakter<input type="text" data-i="'+i+'" data-f="custom" value="'+esc(b.custom||'')+'"></label>':'')+'</div>'}
+ return h+'</div>'}
+function renderBlocks(){
+  document.getElementById('multi_on').checked=!!S.multi;document.getElementById('multirow').style.display=S.multi?'flex':'none';
+  if(S.multi){multi_name.value=S.multi.name;multi_min.value=sv(S.multi.min);multi_max.value=sv(S.multi.max)}
+  document.getElementById('blocks').innerHTML=S.blocks.length?S.blocks.map(bhtml).join(''):'<div class="muted">Belum ada blok.</div>';doc()}
+document.getElementById('multi_on').onchange=function(){S.multi=this.checked?{name:multi_name.value||'T',min:multi_min.value||'1',max:multi_max.value||'10'}:null;renderBlocks()};
+['multi_name','multi_min','multi_max'].forEach(function(id){document.getElementById(id).addEventListener('input',function(){if(S.multi){S.multi={name:multi_name.value,min:multi_min.value,max:multi_max.value};doc()}})});
+var root=document.getElementById('blocks');
+root.addEventListener('input',function(e){var t=e.target,i=t.dataset.i;if(i===undefined)return;var f=t.dataset.f,v=t.type==='checkbox'?t.checked:t.value;
+ if(t.dataset.j!==undefined)S.blocks[+i].vars[+t.dataset.j][f]=v;else S.blocks[+i][f]=v;
+ if(f==='gen'){var b=S.blocks[+i];if(v==='custom'&&!b.code)b.code=CUSTOM_TPL;b.sorted=v==='asc';renderBlocks();return}
+ if(f==='charset'){renderBlocks();return}doc()});
+root.addEventListener('click',function(e){var t=e.target.closest('[data-act]');if(!t)return;var i=+t.dataset.i,a=t.dataset.act;
+ if(a==='del')S.blocks.splice(i,1);
+ else if(a==='up'&&i>0){var x=S.blocks[i];S.blocks[i]=S.blocks[i-1];S.blocks[i-1]=x}
+ else if(a==='down'&&i<S.blocks.length-1){var y=S.blocks[i];S.blocks[i]=S.blocks[i+1];S.blocks[i+1]=y}
+ else if(a==='addvar')S.blocks[i].vars.push({name:'X'+(S.blocks[i].vars.length+1),min:'1',max:'100'});
+ else if(a==='delvar'){S.blocks[i].vars.splice(+t.dataset.j,1);if(!S.blocks[i].vars.length)S.blocks.splice(i,1)}
+ renderBlocks()});
+document.getElementById('add').onclick=function(){S.blocks.push(mk(addtype.value));renderBlocks()};
+document.getElementById('preset').onchange=function(){var v=this.value;if(!v)return;if(S.blocks.length&&!confirm('Ganti seluruh format dengan contoh ini?')){this.value='';return}
+ var P={a:[{type:'line',vars:[{name:'N',min:'1',max:'1000'}]},mk('array_line')],b:[{type:'line',vars:[{name:'A',min:'1',max:'1000'},{name:'B',min:'1',max:'1000'}]}],
+ c:[{type:'line',vars:[{name:'N',min:'1',max:'50'},{name:'M',min:'1',max:'50'}]},{type:'matrix',name:'g',rows:'N',cols:'M',min:'0',max:'9'}],d:[{type:'line',vars:[{name:'N',min:'1',max:'100000'}]},{type:'string_line',name:'s',size:'N',charset:'lower',custom:''}]};
+ S.blocks=JSON.parse(JSON.stringify(P[v]));S.multi=null;this.value='';renderBlocks()};
+function doc(){var out=[],lim=[];if(S.multi){lim.push(sv(S.multi.min)+' <= '+S.multi.name+' <= '+sv(S.multi.max))}
+ S.blocks.forEach(function(b){
+ if(b.type==='line'){out.push(b.vars.map(function(v){return v.name}).join(' '));b.vars.forEach(function(v){lim.push(sv(v.min)+' <= '+v.name+' <= '+sv(v.max))})}
+ else if(b.type==='array_line'){out.push(b.name+'1 '+b.name+'2 ... '+b.name+b.size);if((b.gen||'')!=='perm')lim.push(sv(b.min)+' <= elemen '+b.name+' <= '+sv(b.max));else lim.push(b.name+' adalah permutasi 1..'+b.size)}
+ else if(b.type==='array_lines'){out.push('('+b.size+' baris, tiap baris berisi '+b.name+'i)');lim.push(sv(b.min)+' <= elemen '+b.name+' <= '+sv(b.max))}
+ else if(b.type==='matrix'){out.push('('+b.rows+' baris, tiap baris '+b.cols+' bilangan '+b.name+'[i][j])');lim.push(sv(b.min)+' <= elemen '+b.name+' <= '+sv(b.max))}
+ else out.push(b.name+'   (string '+b.size+' karakter)')});
+ document.getElementById('fmtdoc').textContent=(S.multi?'Baris pertama berisi '+S.multi.name+'. Lalu '+S.multi.name+' kasus, masing-masing:\n':'')+out.join('\n')+'\n\nBatasan:\n'+lim.join('\n')}
+document.getElementById('save').onclick=async function(){var d=await api('/api/p/'+PID+'/format',{blocks:S.blocks,multi:S.multi});
+ if(d.ok){S={blocks:JSON.parse(JSON.stringify(d.format.blocks)),multi:d.format.multi||null};renderTable();renderBlocks();callout(msg,d.warnings&&d.warnings.length?'warn':'ok','Format tersimpan.',d.warnings)}else callout(msg,'err','Format belum valid',d.errors)};
+document.querySelectorAll('[data-pm]').forEach(function(b){b.onclick=async function(){var s=await api('/api/p/'+PID+'/format',{blocks:S.blocks,multi:S.multi});
+ if(!s.ok){callout(msg,'err','Format belum valid',s.errors);return}callout(msg,'','');
+ var d=await fetch('/api/p/'+PID+'/preview?mode='+b.dataset.pm).then(function(r){return r.json()});
+ document.getElementById('prev').textContent=d.ok?d.text:('Gagal: '+d.errors.join('; '))}});
+renderTable();doc();
+</script>{% endraw %}{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_tabs.html" import tabs with context %}{% block title %}Solusi{% endblock %}
+{% block content %}{{ tabs(p, st, 'solution') }}
+<div class="callout"><b>Upload solusi acuan</b> (C++ / C / Java / Python). Program harus membaca dari <b>stdin</b> dan mencetak ke <b>stdout</b>. Studio menjalankannya pada tiap input untuk membuat file <code>.out</code>.
+<ul><li>C++: <code>.cpp</code> (g++ -O2 -std=c++17) &nbsp; C: <code>.c</code> &nbsp; Python: <code>.py</code> (python3)</li><li>Java: <code>.java</code>, class publik bebas (mis. <code>Main</code> atau <code>Solution</code>), tanpa <code>package</code></li></ul></div>
+<div class="card"><h3>File solusi</h3>
+{% if p.solution %}<p>Saat ini: <b>{{ p.solution.filename }}</b> <span class="tag">{{ p.solution.lang }}</span> <span class="muted">diunggah {{ p.solution.uploaded_at.replace('T',' ') }}</span></p>{% endif %}
+<div class="row"><div><input type="file" id="file" accept=".cpp,.cc,.c,.java,.py"></div><div class="fix"><button class="btn primary" id="up">Unggah</button></div>
+<div class="fix"><button class="btn" id="chk" {{ '' if p.solution else 'disabled' }}>Cek kompilasi</button></div></div><div id="msg" class="mt"></div></div>
+{% if code %}<div class="card"><h3>Isi file</h3><pre>{{ code }}</pre></div>{% endif %}
+<script type="application/json" id="data">{{ data|tojson }}</script>{% endblock %}
+{% block scripts %}<script>
+{% raw %}(function(){var PID=JSON.parse(document.getElementById('data').textContent).pid,m=document.getElementById('msg');
+document.getElementById('up').onclick=async function(){var f=document.getElementById('file').files[0];if(!f){callout(m,'err','Pilih file solusi dulu');return}
+ var fd=new FormData();fd.append('file',f);var d=await (await fetch('/api/p/'+PID+'/solution',{method:'POST',body:fd})).json();
+ if(d.ok)location.reload();else callout(m,'err','Gagal mengunggah',d.errors)};
+document.getElementById('chk').onclick=async function(){callout(m,'warn','Mengompilasi...');var d=await api('/api/p/'+PID+'/compile',{});
+ if(d.ok)callout(m,'ok','Kompilasi berhasil.',d.log?[d.log.slice(0,400)]:[]);else callout(m,'err','Gagal',d.errors)};})();{% endraw %}
+</script>{% endblock %}

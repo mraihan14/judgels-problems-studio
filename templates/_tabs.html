@@ -1,0 +1,18 @@
+{% macro tabs(p, st, active) %}
+<div class="crumbs"><a href="{{ url_for('problems_page') }}">Soal programming</a> / {{ p.title }}</div>
+<div class="page-head"><div><h2>{{ p.title }}{% if p.example %} <span class="tag warn">contoh</span>{% endif %}</h2>
+<div class="sub"><code>{{ p.slug }}</code> · {{ ENGINES[p.engine] }}{% if p.judgels %} · <span class="tag ok">Terbit</span>{% endif %}</div></div></div>
+<div class="tabs">
+{% for key,label,href,ok in [
+ ('overview','Ringkasan',url_for('overview',pid=p.id),true),
+ ('statement','Teks soal',url_for('statement_page',pid=p.id),st.pdf),
+ ('format','Format input',url_for('format_page',pid=p.id),st.format),
+ ('cases','Kasus &amp; subtask',url_for('cases_page',pid=p.id),st.plan),
+ ('skeleton','Kode awal',url_for('skeleton_page',pid=p.id),p.skeletons|length>0),
+ ('solution','Solusi',url_for('solution_page',pid=p.id),st.solution),
+ ('generate','Generate',url_for('generate_page',pid=p.id),st.generated),
+ ('editorial','Ulasan',url_for('editorial_page',pid=p.id),p.editorial_html|length>10),
+ ('import','Terbitkan',url_for('import_page',pid=p.id),st.imported)] %}
+<a href="{{ href }}" class="{{ 'on' if active==key else '' }}">{{ label|safe }}<span class="dot {{ 'ok' if ok else '' }}"></span></a>
+{% endfor %}</div>
+{% endmacro %}

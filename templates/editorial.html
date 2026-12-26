@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from "_tabs.html" import tabs with context %}{% block title %}Ulasan{% endblock %}
+{% block content %}{{ tabs(p, st, 'editorial') }}
+<div class="callout"><b>Ulasan (editorial)</b> adalah pembahasan yang ditampilkan Judgels setelah peserta mengerjakan soal. Gunakan <b>Hint</b> (spoiler) agar pembahasan bertahap, dan boleh berisi gambar, rumus, serta kode.</div>
+<div class="toolbar" style="margin-bottom:10px"><button class="btn small" id="pv">Pratinjau seperti Judgels</button><span class="grow"></span><span class="savestate" id="ss"></span></div>
+<textarea id="ed">{{ p.editorial_html }}</textarea>
+<script type="application/json" id="data">{{ data|tojson }}</script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='vendor/tinymce/tinymce.min.js') }}"></script>
+<script>
+var D=JSON.parse(document.getElementById('data').textContent),PID=D.pid,ed=null;
+var saver=makeSaver(document.getElementById('ss'),function(){return api('/api/p/'+PID+'/statement',{editorial:ed.getContent()})});
+mountEditor('#ed',{owner:D.owner,height:560,onChange:function(){saver()},onReady:function(e){ed=e}});
+document.getElementById('pv').onclick=function(){previewJudgels('Ulasan: '+{{ p.title|tojson }},ed.getContent())};
+</script>{% endblock %}

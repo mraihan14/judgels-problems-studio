@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% from "_tabs.html" import tabs with context %}{% block title %}Kode awal{% endblock %}
+{% block content %}{{ tabs(p, st, 'skeleton') }}
+<div class="callout"><b>Soal "lengkapi kode"</b> — peserta tidak menulis dari nol: editor mereka sudah terisi <b>kode awal</b> yang sebagian kosong (ada tombol <i>Reset code</i> di TLX), lalu mereka melengkapinya dan Submit. Penilaian tetap memakai test case seperti soal biasa.
+<ul><li>Kode awal disimpan di Judgels sebagai file <code>skeleton.cpp</code> / <code>skeleton.py</code> / <code>skeleton.java</code> / <code>skeleton.c</code>, otomatis dipilih sesuai bahasa yang dipilih peserta.</li>
+<li>Kosongkan bahasa yang tidak ingin diberi kode awal. Soal tanpa kode awal sama sekali = soal biasa (tulis dari nol).</li></ul></div>
+<div class="grid2" style="grid-template-columns:3fr 2fr;align-items:start">
+<div>
+<div class="card tight"><div class="toolbar"><div class="chips" id="langs"></div><span class="grow"></span><span class="savestate" id="ss"></span></div></div>
+<textarea id="code"></textarea>
+<div class="toolbar mt"><button class="btn" id="mkFormat">Buat dari format input</button><button class="btn" id="mkSol">Buat dari solusi (penanda)</button><button class="btn danger" id="clear">Kosongkan bahasa ini</button></div>
+<div id="msg" class="mt"></div></div>
+<div>
+<div class="card"><h3>3 cara membuat kode awal</h3>
+<div class="step"><span class="n">1</span><div><b>Tulis langsung</b> di editor kiri, mis. beri komentar <code>// TODO</code> di bagian yang harus dilengkapi.</div></div>
+<div class="step"><span class="n">2</span><div><b>Dari format input</b>: JPS membuat kerangka yang sudah <i>membaca masukan</i> sesuai format di tab Format input. Peserta tinggal menulis logika dan <code>cout</code>/<code>print</code>-nya.</div></div>
+<div class="step"><span class="n">3</span><div><b>Dari solusi + penanda</b>: tulis solusi lengkap di tab Solusi, apit bagian yang harus dikosongkan dengan komentar <code>JPS:BEGIN</code> dan <code>JPS:END</code>. JPS menggantinya dengan <code>TODO</code>. Satu file dipakai untuk membuat <i>.out</i> sekaligus kode awal.</div></div>
+<pre style="max-height:none">a, b = map(int, input().split())
+# JPS:BEGIN
+hasil = a + b
+# JPS:END
+print(hasil)</pre>
+<div class="hint mt">menjadi kode awal:</div><pre style="max-height:none">a, b = map(int, input().split())
+# TODO: lengkapi bagian ini
+print(hasil)</pre></div></div></div>
+<script type="application/json" id="data">{{ data|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/codemirror/codemirror.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='vendor/codemirror/theme/material-darker.css') }}">
+<script src="{{ url_for('static', filename='vendor/codemirror/codemirror.js') }}"></script><script src="{{ url_for('static', filename='vendor/codemirror/mode/clike.js') }}"></script><script src="{{ url_for('static', filename='vendor/codemirror/mode/python.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/codemirror/matchbrackets.js') }}"></script><script src="{{ url_for('static', filename='vendor/codemirror/closebrackets.js') }}"></script>
+<script>
+var D=JSON.parse(document.getElementById('data').textContent),PID=D.pid,sk=D.skeletons||{},cur='cpp';
+var LABEL={cpp:'C++',c:'C',java:'Java',python:'Python'},MODE={cpp:'text/x-c++src',c:'text/x-csrc',java:'text/x-java',python:'python'};
+var dark=document.documentElement.dataset.theme==='dark';
+var cm=CodeMirror.fromTextArea(document.getElementById('code'),{lineNumbers:true,mode:MODE[cur],theme:dark?'material-darker':'default',indentUnit:4,matchBrackets:true,autoCloseBrackets:true,
+  extraKeys:{Tab:function(c){c.replaceSelection('    ')}}});
+var loading=true;
+var saver=makeSaver(document.getElementById('ss'),function(){sk[cur]=cm.getValue();return api('/api/p/'+PID+'/skeleton',{skeletons:sk})});
+cm.on('change',function(){if(!loading)saver()});
+function chips(){document.getElementById('langs').innerHTML=Object.keys(LABEL).map(function(k){return '<button class="chip '+(k===cur?'on':'')+'" data-l="'+k+'">'+LABEL[k]+((sk[k]||'').trim()?' &#9679;':'')+'</button>'}).join('')}
+function show(l){sk[cur]=cm.getValue();cur=l;cm.setOption('mode',MODE[l]);loading=true;cm.setValue(sk[l]||'');loading=false;chips()}
+document.getElementById('langs').addEventListener('click',function(e){var b=e.target.closest('[data-l]');if(b)show(b.dataset.l)});
+async function make(src){var d=await api('/api/p/'+PID+'/skeleton/make',{lang:cur,source:src});
+  if(!d.ok){callout(msg,'err','Tidak bisa membuat',d.errors);return}
+  if((cm.getValue()||'').trim()&&!confirm('Ganti isi kode awal '+LABEL[cur]+' dengan hasil ini?'))return;
+  cm.setValue(d.code);callout(msg,'ok','Dibuat. Periksa dan sesuaikan bila perlu (tersimpan otomatis).')}
+document.getElementById('mkFormat').onclick=function(){make('format')};document.getElementById('mkSol').onclick=function(){make('solution')};
+document.getElementById('clear').onclick=function(){cm.setValue('')};
+cm.setValue(sk[cur]||'');loading=false;chips();
+</script>{% endblock %}

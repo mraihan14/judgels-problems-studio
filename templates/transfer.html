@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block title %}Ekspor / Impor{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2>Ekspor &amp; Impor</h2><div class="sub">Pindahkan, cadangkan, atau bagikan konten JPS sebagai berkas <code>.jps</code>. Satu berkas bisa berisi banyak item.</div></div></div>
+<div class="grid2" style="align-items:start">
+<div class="card"><h3>Ekspor</h3>
+<div class="toolbar" style="margin-bottom:14px"><a class="btn primary big-btn" href="{{ url_for('export_all') }}">Ekspor SEMUA</a>
+<a class="btn" href="{{ url_for('export_all', kind='problem') }}">Semua soal</a><a class="btn" href="{{ url_for('export_all', kind='quiz') }}">Semua kuis</a><a class="btn" href="{{ url_for('export_all', kind='lesson') }}">Semua materi</a><a class="btn" href="{{ url_for('export_all', kind='course') }}">Semua course</a></div>
+<form method="post" action="{{ url_for('export_selected') }}"><div class="hint" style="margin-bottom:6px">Atau pilih sebagian. Course otomatis membawa semua materi, kuis, dan soal di dalamnya.</div>
+<div style="max-height:340px;overflow:auto;border:1px solid var(--border);border-radius:8px">
+{% for it in items %}<div class="pick"><input type="checkbox" name="item" value="{{ it.kind }}:{{ it.id }}" id="x{{ loop.index }}"><label for="x{{ loop.index }}">{{ it.title }}</label><span class="tag">{{ KIND_LABEL[it.kind] }}</span></div>
+{% else %}<div class="empty" style="padding:24px">Belum ada konten.</div>{% endfor %}</div>
+<button class="btn mt" type="submit" {{ '' if items else 'disabled' }}>Ekspor yang dipilih</button></form></div>
+<div class="card"><h3>Impor</h3><div id="msg"></div>
+<div class="drop" id="drop"><b>Klik untuk memilih</b> atau seret berkas .jps ke sini<div class="hint">Boleh lebih dari satu berkas sekaligus.</div><input type="file" id="files" accept=".jps,.zip" multiple style="display:none"></div>
+<div id="chosen" class="hint mt"></div>
+<div class="field mt"><label>Jika item sudah ada</label>
+<label style="font-weight:400"><input type="radio" name="mode" value="copy" checked> Buat salinan baru (aman, tidak menimpa apa pun)</label>
+<label style="font-weight:400"><input type="radio" name="mode" value="overwrite"> Timpa item dengan ID yang sama (untuk memulihkan cadangan)</label></div>
+<label style="font-weight:400"><input type="checkbox" id="keep"> Pertahankan tautan ke Judgels (agar Terbitkan memperbarui soal yang sama; hanya wajar di Judgels yang sama)</label>
+<div class="mt"><button class="btn primary big-btn" id="go" disabled>Impor</button></div><div id="res" class="mt"></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+var fl=[],drop=document.getElementById('drop'),inp=document.getElementById('files');
+function set(f){fl=Array.prototype.slice.call(f);chosen.textContent=fl.length?fl.length+' berkas: '+fl.map(function(x){return x.name}).join(', '):'';go.disabled=!fl.length}
+drop.onclick=function(){inp.click()};inp.onchange=function(){set(inp.files)};
+['dragover','dragenter'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over')})});
+['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over')})});
+drop.addEventListener('drop',function(e){set(e.dataTransfer.files)});
+go.onclick=async function(){go.disabled=true;var fd=new FormData();fl.forEach(function(f){fd.append('files',f)});
+  fd.append('mode',document.querySelector('input[name=mode]:checked').value);fd.append('keep_links',keep.checked?'1':'0');
+  var d;try{d=await (await fetch('/api/import',{method:'POST',body:fd})).json()}catch(e){d={ok:false,errors:[String(e)]}}
+  var h='';if(d.imported&&d.imported.length)h+='<div class="callout ok"><b>'+d.imported.length+' item diimpor:</b><ul>'+d.imported.map(function(x){return '<li>'+esc(x.title)+' <span class="tag">'+esc(x.kind)+'</span></li>'}).join('')+'</ul></div>';
+  if(d.errors&&d.errors.length)h+='<div class="callout err"><b>Masalah:</b><ul>'+d.errors.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
+  res.innerHTML=h;go.disabled=false};
+</script>{% endblock %}

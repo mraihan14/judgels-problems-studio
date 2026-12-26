@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% from "_tabs.html" import tabs with context %}{% block title %}Generate{% endblock %}
+{% block content %}{{ tabs(p, st, 'generate') }}
+{% if problems %}<div class="callout err"><b>Belum siap generate:</b><ul>{% for m in problems %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
+{% if p.generated and p.generated.imported %}<div class="callout"><b>Test case ini berasal dari Judgels</b> (hasil tarikan) dan dipakai apa adanya. Menjalankan Generate membuat test case baru dari format &amp; solusi JPS dan <u>mengganti</u> yang ditarik.</div>{% endif %}
+{% for w in warnings %}<div class="callout warn">{{ w }}</div>{% endfor %}
+<div class="card"><div class="row"><div><h3 style="margin:0">Buat test case &amp; file .out</h3><div class="sub">Membuat semua input (acak/min/max/manual/sample), memvalidasinya, lalu menjalankan solusimu untuk menghasilkan .out.</div></div>
+<div class="fix"><button class="btn primary" id="go" {{ 'disabled' if problems else '' }}>Mulai generate</button></div></div>
+<div class="bar mt"><i id="bar"></i></div><div class="log" id="log" style="display:none"></div></div>
+{% set g = p.generated %}
+{% if g %}<div class="card"><div class="row"><h3 style="margin:0">Hasil terakhir <span class="muted" style="font-weight:400">({{ g.at.replace('T',' ') }}, seed {{ g.seed }})</span></h3>
+<div class="fix"><a class="btn small" href="{{ url_for('dl_testdata',pid=p.id) }}">Unduh test data (.zip)</a> <a class="btn small" href="{{ url_for('dl_tcframe',pid=p.id) }}" title="Eksperimental">Ekspor spec tcframe</a></div></div>
+{% if g.failed %}<div class="callout err mt"><b>{{ g.failed }} kasus gagal.</b> Perbaiki lalu generate ulang.</div>{% else %}<div class="callout ok mt"><b>Semua {{ g.cases|length }} test case OK.</b> Lanjut ke tab Impor.</div>{% endif %}
+<table class="tbl"><tr><th>Nama</th><th>Grup</th><th>Jenis</th><th>.in</th><th>.out</th><th>Waktu solusi</th><th>Status</th></tr>
+{% for c in g.cases %}<tr><td><code>{{ c.name }}</code></td><td>{{ 'sample' if c.group==0 else c.group }}</td><td>{{ c.kind }}</td>
+<td>{% if c.in_bytes %}<a href="{{ url_for('serve_tc',pid=p.id,name=c.name~'.in') }}" target="_blank">{{ c.in_bytes }} B</a>{% endif %}</td>
+<td>{% if c.out_bytes %}<a href="{{ url_for('serve_tc',pid=p.id,name=c.name~'.out') }}" target="_blank">{{ c.out_bytes }} B</a>{% endif %}</td>
+<td>{{ c.time_ms }} ms{% if c.warn %} <span class="tag warn" title="{{ c.warn }}">lambat</span>{% endif %}</td>
+<td>{% if c.status=='OK' %}<span class="tag ok">OK</span>{% else %}<span class="tag err">GAGAL</span> <span class="hint">{{ c.error[:140] }}</span>{% endif %}</td></tr>{% endfor %}</table></div>{% endif %}
+<script type="application/json" id="data">{{ data|tojson }}</script>{% endblock %}
+{% block scripts %}<script>
+{% raw %}(function(){var PID=JSON.parse(document.getElementById('data').textContent).pid,log=document.getElementById('log'),go=document.getElementById('go');
+go.onclick=async function(){go.disabled=true;log.style.display='block';log.innerHTML='';var d=await api('/api/p/'+PID+'/generate',{});
+ if(!d.ok){log.innerHTML='<div class="error">'+esc((d.errors||[]).join('\n'))+'</div>';go.disabled=false;return}
+ poll(d.job,log,document.getElementById('bar'),function(){setTimeout(function(){location.reload()},900)})}})();{% endraw %}
+</script>{% endblock %}

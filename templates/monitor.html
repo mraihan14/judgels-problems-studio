@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Monitor kontes{% endblock %}{% block pageclass %}wide{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2>Monitor kontes</h2><div class="sub">Pantau kontes yang berlangsung, lihat scoreboard, dan <b>nilai jawaban esai</b>.</div></div></div>
+{% if not conn.ok %}<div class="callout warn"><b>Belum terhubung ke Judgels.</b> Monitor membaca data langsung dari server Judgels. <a href="{{ url_for('settings_page') }}">Atur koneksi &rarr;</a></div>{% endif %}
+<div class="card tight"><div class="toolbar"><div class="chips"><button class="chip on" data-act="1">Sedang berlangsung</button><button class="chip" data-act="0">Semua kontes</button></div>
+<select id="csel" style="max-width:360px"><option value="">(memuat...)</option></select><span class="grow"></span>
+<label style="margin:0;font-weight:400"><input type="checkbox" id="auto" checked> otomatis 15 dtk</label><button class="btn" id="reload">Muat ulang</button><a class="btn" id="csv" href="#" style="display:none">Unduh CSV</a></div></div>
+<div id="msg"></div>
+<div class="tabs" id="mtabs" style="display:none"><a href="#" data-t="sb" class="on">Scoreboard &amp; statistik</a><a href="#" data-t="es">Penilaian esai <span class="tag warn" id="pendtag" style="display:none"></span></a></div>
+<div id="out"></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/monitor.js') }}"></script>{% endblock %}

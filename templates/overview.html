@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% from "_tabs.html" import tabs with context %}{% block title %}{{ p.title }}{% endblock %}
+{% block content %}{{ tabs(p, st, 'overview') }}
+<div class="grid2" style="align-items:start">
+<div>
+<div class="card"><h3>Identitas</h3>
+<table class="tbl"><tr><td class="muted">Slug (ID unik)</td><td><code>{{ p.slug }}</code></td></tr>
+<tr><td class="muted">ID lokal</td><td><code>{{ p.local_jid }}</code></td></tr>
+<tr><td class="muted">Dibuat</td><td>{{ p.created_at.replace('T',' ') }}</td></tr>
+{% if p.judgels %}<tr><td class="muted">JID di Judgels</td><td><code>{{ p.judgels.jid }}</code></td></tr><tr><td class="muted">Tautan</td><td><a href="{{ p.judgels.link }}" target="_blank" rel="noopener">{{ p.judgels.link }}</a></td></tr>{% endif %}</table>
+<div class="hint mt">Slug = judul + waktu pembuatan, jadi tidak mungkin kembar. JID asli dibuat oleh server Judgels saat diterbitkan, lalu dicatat di sini.</div></div>
+<div class="card"><h3>Judul &amp; batas</h3><div id="metaMsg"></div>
+<div class="field"><label>Judul</label><input type="text" id="m_title" value="{{ p.title }}"></div>
+<div class="row"><div class="field"><label>Bahasa</label><select id="m_lang">{% for k,v in LANGS.items() %}<option value="{{k}}" {{ 'selected' if p.language==k else '' }}>{{ v }}</option>{% endfor %}</select></div>
+<div class="field"><label>Time limit (ms)</label><input type="number" id="m_tl" value="{{ p.time_limit_ms }}"></div>
+<div class="field"><label>Memory (MB)</label><input type="number" id="m_ml" value="{{ (p.memory_limit_kb/1024)|int }}"></div></div>
+<button class="btn primary" id="saveMeta">Simpan</button></div></div>
+<div>
+<div class="card"><h3>Progres</h3><ol class="steps">
+{% for ok,label,href in [(st.pdf,'Teks soal',url_for('statement_page',pid=p.id)),(st.format,'Format input',url_for('format_page',pid=p.id)),(st.plan,'Rencana test case',url_for('cases_page',pid=p.id)),(st.solution,'Solusi acuan',url_for('solution_page',pid=p.id)),(st.generated,'Test case + .out dibuat',url_for('generate_page',pid=p.id)),(st.imported,'Diterbitkan ke Judgels',url_for('import_page',pid=p.id))] %}
+<li><span class="ck {{ 'ok' if ok else '' }}">{{ '&check;'|safe if ok else '' }}</span><a href="{{ href }}">{{ label }}</a></li>{% endfor %}</ol></div>
+<div class="card"><h3>Ekspor</h3><a class="btn" href="/export/problem/{{ p.id }}">Ekspor soal ini (.jps)</a><div class="hint mt">Termasuk teks, test data, solusi, kode awal, dan media.</div></div>
+<div class="card"><h3>Zona bahaya</h3><button class="btn danger" id="del">Hapus soal ini dari Studio</button><div class="hint mt">Hanya menghapus data lokal. Soal yang sudah terbit di Judgels tidak ikut terhapus.</div></div></div></div>{% endblock %}
+{% block scripts %}<script>const PID={{ p.id|tojson }};
+document.getElementById('saveMeta').onclick=async function(){
+ var d=await api('/api/p/'+PID+'/meta',{title:m_title.value,language:m_lang.value,time_limit_ms:m_tl.value,memory_limit_mb:m_ml.value});
+ callout(document.getElementById('metaMsg'),d.ok?'ok':'err',d.ok?'Tersimpan.':'Gagal menyimpan',d.errors)};
+document.getElementById('del').onclick=async function(){if(!confirm('Hapus soal ini dari Studio?'))return;await api('/api/p/'+PID+'/delete',{});location.href='/problems'};
+</script>{% endblock %}

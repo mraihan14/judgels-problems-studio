@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% from "_tabs.html" import tabs with context %}{% block title %}Kasus &amp; subtask{% endblock %}
+{% block content %}{{ tabs(p, st, 'cases') }}
+{% if format_errors %}<div class="callout err"><b>Format input belum valid.</b> Perbaiki di tab <a href="{{ url_for('format_page',pid=p.id) }}">Format input</a> dulu.</div>{% else %}
+<div class="callout"><b>Seperti <code>Subtask</code>/<code>TestGroup</code>/<code>CASE</code> di tcframe.</b> File dinamai <code>tc_&lt;grup&gt;_&lt;no&gt;.in/.out</code> dan <code>tc_sample_&lt;no&gt;.in/.out</code>: pola yang dikenali Judgels.
+Subtask berikutnya harus <b>lebih longgar</b> dari sebelumnya (kasus subtask k ikut dinilai di subtask k, k+1, ...).</div>
+<div class="card"><div class="row"><div><label>Jenis penilaian</label><select id="engine">{% for k,v in ENGINES.items() %}<option value="{{k}}" {{ 'selected' if p.engine==k else '' }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label>Seed acak <span class="hint">(sama seed = test case sama)</span></label><input type="text" id="seed"></div></div></div>
+<div class="card"><h3>Sample (tampil di soal)</h3><div class="hint" style="margin-bottom:6px">Input mentah, pisahkan beberapa sample dengan baris <code>---</code>. Harus sesuai format input; outputnya dibuat dari solusi.</div><textarea id="samples" rows="4"></textarea></div>
+<div id="groups"></div>
+<div class="card tight"><div class="row"><div class="fix"><button class="btn" id="addg">+ Subtask</button></div><div id="total" class="muted"></div><div class="right fix"><button class="btn primary" id="save">Simpan rencana</button></div></div><div id="msg" class="mt"></div></div>
+{% endif %}
+<script type="application/json" id="data">{{ data|tojson }}</script>{% endblock %}
+{% block scripts %}<script>
+{% raw %}(function(){
+var D=JSON.parse(document.getElementById('data').textContent);if(!document.getElementById('groups'))return;
+var PID=D.pid,sub=D.engine!=='Batch',plan=D.plan,vars=D.vars;
+document.getElementById('seed').value=plan.seed;document.getElementById('samples').value=plan.samples;
+function ghtml(g,i){
+ var h='<div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">'+(sub?'Subtask '+(i+1):'Test case (satu kelompok)')+'</h3>'
+  +(sub?'<div class="fix"><button class="btn small danger" data-act="delg" data-i="'+i+'">Hapus</button></div>':'')+'</div><div class="row">'
+  +(sub?'<label>Poin<input type="number" data-i="'+i+'" data-f="points" value="'+g.points+'"></label>':'')
+  +'<label>Jumlah kasus acak<input type="number" min="0" max="200" data-i="'+i+'" data-f="random" value="'+g.random+'"></label>'
+  +'<label style="font-weight:400"><input type="checkbox" data-i="'+i+'" data-f="min" '+(g.min?'checked':'')+'> kasus MIN (semua batas bawah)</label>'
+  +'<label style="font-weight:400"><input type="checkbox" data-i="'+i+'" data-f="max" '+(g.max?'checked':'')+'> kasus MAX (semua batas atas)</label></div>';
+ if(sub){h+='<h4>Batas atas khusus subtask ini <span class="hint">(kosongkan = pakai batas global)</span></h4><div class="row">'
+  +vars.map(function(v){return '<label>'+esc(v.name)+' <span class="hint">('+v.kind+', global '+v.min+'..'+v.max+')</span><input type="text" data-i="'+i+'" data-ov="'+esc(v.name)+'" placeholder="'+v.max+'" value="'+esc(g.overrides[v.name]!=null?g.overrides[v.name]:'')+'"></label>'}).join('')+'</div>'}
+ h+='<h4>Kasus manual <span class="hint">(opsional; input mentah, pisahkan dengan baris <code>---</code>)</span></h4><textarea data-i="'+i+'" data-f="manual" rows="3">'+esc(g.manual)+'</textarea></div>';return h}
+function render(){document.getElementById('groups').innerHTML=plan.groups.map(ghtml).join('');
+ document.getElementById('addg').style.display=sub?'':'none';tot()}
+function tot(){if(!sub){document.getElementById('total').textContent='';return}var t=0;plan.groups.forEach(function(g){t+=+g.points||0});
+ var el=document.getElementById('total');el.textContent='Total poin: '+t+(t===100?'':'  (sebaiknya 100)');el.style.color=t===100?'':'var(--warn)'}
+var root=document.getElementById('groups');
+root.addEventListener('input',function(e){var t=e.target,i=t.dataset.i;if(i===undefined)return;var g=plan.groups[+i];
+ if(t.dataset.ov!==undefined){g.overrides[t.dataset.ov]=t.value;return}
+ var f=t.dataset.f;g[f]=t.type==='checkbox'?t.checked:t.value;if(f==='points')tot()});
+root.addEventListener('click',function(e){var t=e.target.closest('[data-act]');if(!t)return;if(t.dataset.act==='delg'){plan.groups.splice(+t.dataset.i,1);render()}});
+document.getElementById('addg').onclick=function(){if(plan.groups.length>=25)return;var o={};plan.groups.length&&Object.assign(o,plan.groups[plan.groups.length-1].overrides);
+ plan.groups.push({points:0,overrides:o,random:3,min:false,max:true,manual:''});render()};
+document.getElementById('engine').onchange=async function(){await api('/api/p/'+PID+'/engine',{engine:this.value});location.reload()};
+document.getElementById('save').onclick=async function(){
+ var body={seed:document.getElementById('seed').value,samples:document.getElementById('samples').value,groups:plan.groups.map(function(g){return {points:g.points,overrides:g.overrides,random:g.random,min:g.min,max:g.max,manual:g.manual}})};
+ var d=await api('/api/p/'+PID+'/plan',body);var m=document.getElementById('msg');
+ if(d.ok)callout(m,d.warnings&&d.warnings.length?'warn':'ok','Tersimpan: '+d.total+' test case (termasuk sample) akan dibuat.',d.warnings);else callout(m,'err','Rencana belum valid',d.errors)};
+render()})();{% endraw %}
+</script>{% endblock %}

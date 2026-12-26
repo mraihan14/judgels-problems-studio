@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Pengaturan{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2>Koneksi Judgels</h2><div class="sub">Dipakai untuk menerbitkan konten dan memantau kontes.</div></div></div>
+<div class="grid2" style="grid-template-columns:3fr 2fr;align-items:start">
+<div class="card"><div id="msg"></div>
+<div class="field"><label>URL Judgels</label><input type="text" id="url" value="{{ conn.url or settings.url }}"><div class="hint">Mis. <code>http://localhost</code> untuk instalasi docker compose-mu.</div></div>
+<div class="row"><div class="field"><label>Username (admin / punya hak membuat soal)</label><input type="text" id="user" value="{{ settings.username }}"></div>
+<div class="field"><label>Password</label><input type="password" id="pw" autocomplete="off"></div></div>
+<div class="field"><label>Bahasa konten</label><select id="lang">{% for k,v in LANGS.items() %}<option value="{{k}}" {{ 'selected' if settings.get('language','id-ID')==k else '' }}>{{ v }} ({{k}})</option>{% endfor %}</select><div class="hint">Bahasa utama materi dan kuis di Judgels.</div></div>
+<div class="toolbar"><button class="btn primary" id="go">Hubungkan</button>{% if conn.ok %}<button class="btn" id="off">Putuskan</button>{% endif %}</div></div>
+<div class="card"><h3>Keamanan</h3><p class="muted" style="margin-top:0">Password hanya disimpan di memori proses Studio dan hilang saat Studio dihentikan. URL dan username diingat di <code>workspace/settings.json</code>.</p>
+{% if conn.ok %}<div class="callout ok"><b>Terhubung</b> sebagai {{ conn.user }} ke {{ conn.url }}</div>{% endif %}</div></div>
+<div class="card" style="border-color:var(--err)"><h3 style="color:var(--err)">Zona berbahaya</h3><p class="muted" style="margin-top:0">Kosongkan soal, materi, course, dan lainnya langsung di database Judgels (dengan cadangan otomatis dan konfirmasi berlapis).</p><a class="btn danger" href="{{ url_for('purge_page') }}">Buka halaman Purge Judgels</a></div>
+{% endblock %}
+{% block scripts %}<script>
+document.getElementById('go').onclick=async function(){var b=this;b.disabled=true;callout(msg,'warn','Menghubungkan...');
+ var d=await api('/api/settings',{url:url.value,username:user.value,password:pw.value,language:lang.value});
+ if(d.ok){toast('Terhubung ke '+d.url);setTimeout(function(){location.reload()},600)}else{callout(msg,'err','Gagal terhubung',d.errors);b.disabled=false}};
+var off=document.getElementById('off');if(off)off.onclick=async function(){await api('/api/settings/disconnect',{});location.reload()};
+</script>{% endblock %}

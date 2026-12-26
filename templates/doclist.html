@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2>{{ title }}</h2><div class="sub">{% if kind=='course' %}Kumpulan chapter berisi materi, kuis, dan soal.{% elif kind=='lesson' %}Materi bacaan dengan teks kaya.{% else %}Kuis bundle: pilihan ganda, isian singkat, esai.{% endif %}</div></div>
+<div class="toolbar"><a class="btn" href="{{ url_for('transfer_page') }}">Impor</a><a class="btn" href="{{ url_for('export_all', kind=kind) }}">Ekspor semua</a><button class="btn primary" id="new">+ {{ title }} baru</button></div></div>
+<div class="card" id="newbox" style="display:none"><h3>{{ title }} baru</h3><div id="nmsg"></div>
+<div class="row"><div class="field"><label>Judul</label><input type="text" id="ntitle" placeholder="mis. Dasar Pemrograman C++"></div>
+{% if kind=='course' %}<div class="field"><label>Slug (alamat di Judgels) <span class="hint">opsional</span></label><input type="text" id="nslug" placeholder="mis. dasar-cpp"></div>{% endif %}
+<div class="fix"><button class="btn primary" id="create">Buat</button></div></div></div>
+{% if not docs %}<div class="card empty"><h3>Belum ada {{ title|lower }}</h3><p>Klik tombol di kanan atas untuk membuat yang pertama, atau coba course contoh dari Beranda.</p></div>
+{% else %}{% for d in docs %}
+<a class="itemcard" style="color:inherit" href="{{ url_for({'lesson':'lesson_editor','quiz':'quiz_editor','course':'course_editor'}[kind], did=d.id) }}">
+<span class="ico {{ 'lesson' if kind!='quiz' else 'quiz' }}">{{ {'course':'&#9776;','lesson':'&#9998;','quiz':'?'}[kind]|safe }}</span>
+<div class="grow"><div class="t">{{ d.title }}{% if d.example %} <span class="tag warn">contoh</span>{% endif %}</div>
+<div class="s"><code>{{ d.slug }}</code> · diubah {{ d.updated_at.replace('T',' ') }}{% if kind=='course' %} · {{ d.data.chapters|length }} chapter{% elif kind=='quiz' %} · {{ d.data['items']|length }} butir{% endif %}</div></div>
+{% if d.remote %}<span class="tag ok">Terbit</span>{% else %}<span class="tag off">Draf</span>{% endif %}</a>
+{% endfor %}{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+var box=document.getElementById('newbox');
+document.getElementById('new').onclick=function(){box.style.display='block';ntitle.focus()};
+if(location.search.indexOf('new=1')>=0){box.style.display='block';ntitle.focus()}
+async function mk(){var body={kind:{{ kind|tojson }},title:ntitle.value};var s=document.getElementById('nslug');if(s&&s.value)body.slug=s.value;
+ var d=await api('/api/docs',body);if(d.ok)location.href=d.url;else callout(nmsg,'err','Gagal',d.errors)}
+document.getElementById('create').onclick=mk;ntitle.addEventListener('keydown',function(e){if(e.key==='Enter')mk()});
+</script>{% endblock %}

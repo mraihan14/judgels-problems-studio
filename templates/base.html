@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Beranda{% endblock %} · JPS</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+{% set ep = request.endpoint or '' %}
+<header class="navbar">
+  <a class="wordmark" href="{{ url_for('index') }}" title="Judgels Problem Studio">JPS<small>Judgels Problem Studio</small></a>
+  <nav class="menubar">
+    <a href="{{ url_for('index') }}" class="{{ 'on' if ep=='index' else '' }}">Beranda</a>
+    <a href="{{ url_for('courses_page') }}" class="{{ 'on' if ep in ('courses_page','course_editor') else '' }}">Course</a>
+    <a href="{{ url_for('lessons_page') }}" class="{{ 'on' if ep in ('lessons_page','lesson_editor') else '' }}">Materi</a>
+    <a href="{{ url_for('quizzes_page') }}" class="{{ 'on' if ep in ('quizzes_page','quiz_editor') else '' }}">Kuis</a>
+    <a href="{{ url_for('problems_page') }}" class="{{ 'on' if ep=='problems_page' or ep=='new_problem_page' or ep in ('overview','statement_page','skeleton_page','format_page','cases_page','solution_page','generate_page','editorial_page','import_page') else '' }}">Soal</a>
+    <a href="{{ url_for('monitor_page') }}" class="{{ 'on' if ep=='monitor_page' else '' }}">Monitor</a>
+    <a href="{{ url_for('sync_page') }}" class="{{ 'on' if ep=='sync_page' else '' }}">Dari Judgels</a>
+    <a href="{{ url_for('transfer_page') }}" class="{{ 'on' if ep=='transfer_page' else '' }}">Ekspor / Impor</a>
+  </nav>
+  <div class="nav-right">
+    <a class="pill {{ 'ok' if conn.ok else '' }}" href="{{ url_for('settings_page') }}" title="Pengaturan koneksi Judgels"><i></i>{% if conn.ok %}{{ conn.url.replace('http://','').replace('https://','') }}{% else %}Belum terhubung{% endif %}</a>
+    <button class="iconbtn" id="themebtn" title="Mode gelap / terang">&#9680;</button>
+  </div>
+</header>
+<main class="page {% block pageclass %}{% endblock %}">{% block content %}{% endblock %}</main>
+<footer>JPS (Judgels Problem Studio) · alat lokal untuk menyusun konten Judgels. Solusi yang diunggah dijalankan tanpa sandbox di komputer ini.</footer>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body></html>

@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "_tabs.html" import tabs with context %}{% block title %}Teks soal{% endblock %}
+{% block content %}{{ tabs(p, st, 'statement') }}
+<div class="card tight"><div class="toolbar"><div class="chips"><button class="chip" data-m="editor">Tulis di editor</button><button class="chip" data-m="pdf">Unggah PDF</button></div>
+<span class="grow"></span><span class="savestate" id="ss"></span></div></div>
+<div id="editorBox">
+<div class="toolbar" style="margin-bottom:10px"><button class="btn small" id="tpl">Sisipkan kerangka soal</button><button class="btn small" id="pv">Pratinjau seperti Judgels</button>
+<span class="hint">Sample input/output tampil otomatis dari test case sample. Rumus: <code>$x^2$</code>. Kode: menu Sisipkan &rarr; Contoh kode.</span></div>
+<textarea id="ed">{{ p.statement_html }}</textarea></div>
+<div id="pdfBox" style="display:none"><div class="card"><h3>PDF soal</h3>
+{% if st.pdf and p.statement_mode=='pdf' %}<iframe class="pdf" src="{{ url_for('serve_pdf',pid=p.id) }}"></iframe>{% endif %}
+<div class="field mt"><label>Unggah / ganti PDF</label><input type="file" id="newpdf" accept="application/pdf,.pdf"></div><div id="pdfMsg"></div><button class="btn" id="savePdf">Unggah PDF</button>
+<div class="hint mt">PDF ditanam di halaman soal Judgels dengan <code>&lt;embed src="render/statement.pdf"&gt;</code>.</div></div></div>
+<script type="application/json" id="data">{{ data|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='vendor/tinymce/tinymce.min.js') }}"></script>
+<script>
+var D=JSON.parse(document.getElementById('data').textContent),PID=D.pid,mode={{ p.statement_mode|tojson }},ed=null;
+var saver=makeSaver(document.getElementById('ss'),function(){return api('/api/p/'+PID+'/statement',{mode:mode,html:ed?ed.getContent():undefined})});
+function setMode(m,save){mode=m;document.querySelectorAll('.chip').forEach(function(c){c.classList.toggle('on',c.dataset.m===m)});
+ document.getElementById('editorBox').style.display=m==='editor'?'block':'none';document.getElementById('pdfBox').style.display=m==='pdf'?'block':'none';if(save)saver.now()}
+document.querySelectorAll('.chip').forEach(function(c){c.onclick=function(){setMode(c.dataset.m,true)}});setMode(mode,false);
+mountEditor('#ed',{owner:D.owner,height:560,onChange:function(e){saver()},onReady:function(e){ed=e}});
+var TPL='<h3>Deskripsi</h3><p>Tulis cerita dan inti permasalahan di sini.</p><h3>Format Masukan</h3><p>Jelaskan isi tiap baris masukan.</p><h3>Format Keluaran</h3><p>Jelaskan keluaran yang diharapkan.</p><h3>Batasan</h3><ul><li>$1 \\le N \\le 1000$</li></ul><div class="highlight"><p>Catatan penting untuk peserta.</p></div><div class="spoiler">Petunjuk<div class="spoiler-content"><p>Isi petunjuk.</p></div></div>';
+document.getElementById('tpl').onclick=function(){if(ed)ed.insertContent(TPL)};
+document.getElementById('pv').onclick=function(){previewJudgels({{ p.title|tojson }},ed.getContent())};
+document.getElementById('savePdf').onclick=async function(){var f=document.getElementById('newpdf').files[0];if(!f){callout(pdfMsg,'err','Pilih file PDF dulu');return}
+ var fd=new FormData();fd.append('pdf',f);var d=await (await fetch('/api/p/'+PID+'/pdf',{method:'POST',body:fd})).json();
+ if(d.ok){await api('/api/p/'+PID+'/statement',{mode:'pdf'});location.reload()}else callout(pdfMsg,'err','Gagal',d.errors)};
+</script>{% endblock %}
